@@ -80,6 +80,7 @@ Set these either as real environment variables or in `backend/.env` (see `.env.e
 | `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | `testbox` / `qwerty` | SSLCommerz store credentials (the defaults are the public sandbox store) |
 | `SSLCOMMERZ_SANDBOX` | `true` | `false` to use the live gateway |
 | `FIREBASE_CREDENTIALS_BASE64` | empty | Base64 of a Firebase service-account JSON. Empty = push off (real-time WebSocket events still work) |
+| `LOCATION_GRACE_SECONDS` | `15` | How long a disconnected user's live position is kept before companions are told they stopped sharing |
 
 ## Architecture
 

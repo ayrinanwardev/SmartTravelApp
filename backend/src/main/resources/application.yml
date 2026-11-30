@@ -56,6 +56,10 @@ wanderly:
   push:
     # Base64 of a Firebase service-account JSON. Empty = FCM disabled (in-app real-time still works).
     firebase-credentials-base64: ${FIREBASE_CREDENTIALS_BASE64:}
+  realtime:
+    # Keep a disconnected user's live position this long before announcing location.stopped,
+    # so brief mobile network drops don't make their pin flicker.
+    location-grace-seconds: ${LOCATION_GRACE_SECONDS:15}
 
 management:
   endpoints:

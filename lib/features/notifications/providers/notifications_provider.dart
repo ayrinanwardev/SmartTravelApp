@@ -1,3 +1,4 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,8 +55,25 @@ final realtimeProvider = Provider<RealtimeClient?>((ref) {
   final tokens = ref.watch(tokenStoreProvider);
   // Signed in: a good moment to ask for the Android 13+/iOS notification permission.
   LocalNotifications.instance.requestPermission();
-  final client = RealtimeClient(baseUrl: api.baseUrl, token: () => tokens.token ?? '')..start();
-  ref.onDispose(client.dispose);
+  final client = RealtimeClient(
+    baseUrl: api.baseUrl,
+    token: () => tokens.token ?? '',
+    // Signing out disposes this client, so do it after the client's own call returns.
+    onAuthExpired: () => Future.microtask(() => ref.read(authProvider.notifier).signOut()),
+  )..start();
+
+  // Don't sit out the backoff when the network returns or the app comes back to the
+  // foreground: reconnect (or probe a possibly half-open socket) right away.
+  final network = Connectivity().onConnectivityChanged.listen((results) {
+    if (results.any((r) => r != ConnectivityResult.none)) client.reconnectNow();
+  });
+  final lifecycle = AppLifecycleListener(onResume: client.reconnectNow);
+
+  ref.onDispose(() {
+    network.cancel();
+    lifecycle.dispose();
+    client.dispose();
+  });
   return client;
 });
 
@@ -63,6 +81,13 @@ final realtimeProvider = Provider<RealtimeClient?>((ref) {
 final realtimeSyncProvider = Provider<void>((ref) {
   final client = ref.watch(realtimeProvider);
   if (client == null) return;
+  // Events sent while we were offline are not replayed, so re-fetch the state they describe.
+  final resync = client.reconnected.listen((_) {
+    ref.read(tripsProvider.notifier).refresh();
+    ref.read(notificationsProvider.notifier).refresh();
+    ref.read(bookingsProvider.notifier).refresh();
+  });
+  ref.onDispose(resync.cancel);
   final sub = client.events.listen((e) {
     switch (e.type) {
       case 'notification.created':

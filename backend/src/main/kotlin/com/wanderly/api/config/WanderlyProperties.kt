@@ -11,7 +11,15 @@ data class WanderlyProperties(
     val seed: Seed,
     val payments: Payments,
     val push: Push,
+    val realtime: Realtime = Realtime(),
 ) {
+    /**
+     * [locationGraceSeconds]: after a user's last connection drops, how long to keep their
+     * live position before telling companions they stopped sharing. Mobile links drop for a few
+     * seconds all the time; without a grace period their pin would flicker off and on.
+     */
+    data class Realtime(val locationGraceSeconds: Long = 15)
+
     data class Jwt(val secret: String, val expirationHours: Long)
 
     data class Cors(val allowedOrigins: List<String>)

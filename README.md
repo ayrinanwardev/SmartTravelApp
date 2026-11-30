@@ -135,6 +135,17 @@ sequenceDiagram
     S-->>B: location.stopped → pin removed
 ```
 
+**On a weak mobile network:**
+
+| Problem | What happens |
+|---|---|
+| Connection drops | Reconnect with exponential backoff plus jitter (≈1 s → 30 s), so a restarted server isn't hit by every client at once |
+| Signal fades but the socket never closes (half-open) | The server answers every ping; if no frame arrives for about 60 s the client replaces the socket |
+| Network comes back, or the app returns to the foreground | `connectivity_plus` and `AppLifecycleListener` trigger an immediate reconnect, or a ping probe if the socket only *looks* alive |
+| Events were sent while offline | After each reconnect the app re-fetches trips, notifications and bookings, and the Live screen re-subscribes and re-sends its latest position (or a stop) |
+| A companion's signal drops for a few seconds | The server keeps their pin for 15 s (`LOCATION_GRACE_SECONDS`) before announcing `location.stopped`, so pins don't flicker |
+| The JWT expired while offline | The client stops retrying and the user is signed out |
+
 ### Payment flow (SSLCommerz)
 
 ```mermaid
@@ -165,7 +176,7 @@ lib/
 ├── core/
 │   ├── network/      Dio client + JWT interceptor, WanderlyApi (one method per endpoint),
 │   │                 TokenStore (encrypted), RemoteSync mixin,
-│   │                 RealtimeClient (WebSocket, auto-reconnect with backoff, heartbeat)
+│   │                 RealtimeClient (WebSocket: backoff + jitter, dead-socket watchdog, resync on reconnect)
 │   ├── location/     LocationService (permissions, current position, position stream)
 │   ├── notifications/ Local notifications + Firebase Cloud Messaging registration
 │   ├── router/       GoRouter: bottom-tab shell + auth guard (redirects to /login)
@@ -299,8 +310,8 @@ flutter test
 cd backend && mvnw.cmd test
 ```
 
-- **Flutter (11 tests):** the planner's parsing (days, travellers, "20k", "2 lakh"), JSON parsing of real API payloads, wishlist, activity reordering, budget alerts, and token storage on sign-in/sign-out.
-- **Backend (15 tests):** full-stack integration tests (real Spring context, H2, JWT). They cover the catalogue with map coordinates, 401 without a token, login, duplicate sign-up, the trip lifecycle, group trips (share, join, member permissions), payments (session, valid callback, **forged callback rejected**), the planner, budget alerts, notifications and devices, tools and the OpenAPI docs. A separate test starts a real server and connects real WebSocket clients: handshake refused without a token, live notifications, member-joined, location sharing and snapshots, outsider rejection, trip updates.
+- **Flutter (19 tests):** the planner's parsing (days, travellers, "20k", "2 lakh"), JSON parsing of real API payloads, wishlist, activity reordering, budget alerts, token storage on sign-in/sign-out, and the real-time client against a local WebSocket server: reconnect after a drop, replacing a half-open socket that goes silent, keeping a quiet but healthy one, skipping the backoff when the network returns, and stopping on an expired token.
+- **Backend (16 tests):** full-stack integration tests (real Spring context, H2, JWT). They cover the catalogue with map coordinates, 401 without a token, login, duplicate sign-up, the trip lifecycle, group trips (share, join, member permissions), payments (session, valid callback, **forged callback rejected**), the planner, budget alerts, notifications and devices, tools and the OpenAPI docs. A separate test starts a real server and connects real WebSocket clients: handshake refused without a token, live notifications, member-joined, location sharing and snapshots, outsider rejection, trip updates, and a brief network drop keeping a companion's pin while a long one removes it.
 
 ---
 

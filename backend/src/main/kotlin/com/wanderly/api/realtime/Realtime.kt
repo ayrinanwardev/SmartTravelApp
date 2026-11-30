@@ -1,11 +1,13 @@
 package com.wanderly.api.realtime
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import com.wanderly.api.config.WanderlyProperties
 import com.wanderly.api.dto.LocationDto
 import com.wanderly.api.repository.TripMemberRepository
 import com.wanderly.api.repository.TripRepository
 import com.wanderly.api.repository.UserRepository
 import com.wanderly.api.security.JwtService
+import jakarta.annotation.PreDestroy
 import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpHeaders
@@ -32,6 +34,9 @@ import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 
 /** Runs [block] after the current transaction commits, or immediately when there is none. */
 fun afterCommit(block: () -> Unit) {
@@ -222,11 +227,24 @@ class RealtimeWebSocketHandler(
     private val hub: RealtimeHub,
     private val access: TripAccess,
     private val json: JsonMapper,
+    props: WanderlyProperties,
 ) : TextWebSocketHandler() {
 
     companion object {
         private val log = LoggerFactory.getLogger(RealtimeWebSocketHandler::class.java)
         private val MIN_UPDATE_INTERVAL: Duration = Duration.ofMillis(900)
+    }
+
+    private val locationGrace: Duration = Duration.ofSeconds(props.realtime.locationGraceSeconds)
+
+    /** Runs the delayed "went offline" checks; a daemon thread so it never blocks shutdown. */
+    private val offlineChecks: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { r ->
+        Thread(r, "realtime-offline").apply { isDaemon = true }
+    }
+
+    @PreDestroy
+    fun shutdown() {
+        offlineChecks.shutdownNow()
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -298,11 +316,25 @@ class RealtimeWebSocketHandler(
         val wrapped = safe.remove(session.id)
         lastUpdate.remove(session.id)
         val uid = session.userId
-        if (hub.unregister(uid, wrapped ?: session)) {
-            // User went offline: stop showing them on companions' maps.
+        if (!hub.unregister(uid, wrapped ?: session)) return // still connected on another device
+        // Last connection gone. Mobile links drop briefly all the time, so wait before removing
+        // the user from companions' maps; if they reconnect in time, nothing changes on screen.
+        if (locationGrace.isZero) {
+            stopSharingIfOffline(uid)
+        } else {
+            offlineChecks.schedule({ stopSharingIfOffline(uid) }, locationGrace.toMillis(), TimeUnit.MILLISECONDS)
+        }
+    }
+
+    /** Removes [uid]'s live positions and tells companions — unless they have reconnected. */
+    private fun stopSharingIfOffline(uid: Long) {
+        if (hub.isOnline(uid)) return
+        try {
             hub.removeLocations(uid).forEach { tripId ->
                 hub.send(others(tripId, uid), "location.stopped", mapOf("tripId" to tripId, "userId" to uid))
             }
+        } catch (e: RuntimeException) {
+            log.warn("offline cleanup for user {} failed: {}", uid, e.message)
         }
     }
 

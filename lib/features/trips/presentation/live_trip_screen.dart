@@ -37,7 +37,10 @@ class _LiveTripScreenState extends ConsumerState<LiveTripScreen> {
   List<TripMember> _members = const [];
   String? _shareCode;
   LatLng? _me;
+  double? _meAccuracy;
   bool _sharing = false;
+  /// Sharing was switched on at some point on this screen (so a later "off" must reach the server).
+  bool _sharedHere = false;
   StreamSubscription<RealtimeEvent>? _events;
   StreamSubscription<Position>? _gps;
   RealtimeClient? _client;
@@ -61,10 +64,28 @@ class _LiveTripScreenState extends ConsumerState<LiveTripScreen> {
     _watch();
   }
 
-  /// (Re)subscribe — also after a reconnect, so the snapshot is fresh.
+  /// (Re)subscribe — also after a reconnect, so the snapshot is fresh. Messages sent while
+  /// offline were dropped, so re-send our state: the latest fix if sharing (the GPS stream only
+  /// emits after 5 m of movement, so standing still would otherwise leave us invisible), or a
+  /// stop if sharing was switched off during the outage.
   void _onConnection() {
-    if (_client?.connected.value == true) _watch();
+    if (_client?.connected.value != true) return;
+    _watch();
+    final me = _me;
+    if (_sharing && me != null) {
+      _sendLocation(me, _meAccuracy);
+    } else if (!_sharing && _sharedHere) {
+      _client?.send({'type': 'location.stop', 'tripId': widget.tripId});
+    }
   }
+
+  void _sendLocation(LatLng p, double? accuracy) => _client?.send({
+        'type': 'location.update',
+        'tripId': widget.tripId,
+        'lat': p.latitude,
+        'lng': p.longitude,
+        'accuracy': accuracy,
+      });
 
   void _watch() => _client?.send({'type': 'trip.watch', 'tripId': widget.tripId});
 
@@ -122,19 +143,19 @@ class _LiveTripScreenState extends ConsumerState<LiveTripScreen> {
       ));
       return;
     }
-    setState(() => _sharing = true);
+    setState(() {
+      _sharing = true;
+      _sharedHere = true;
+    });
     _gps = LocationService.watch(distanceFilterMeters: 5).listen((p) {
       final here = LatLng(p.latitude, p.longitude);
       final first = _me == null;
-      setState(() => _me = here);
-      if (first) _map.move(here, 15);
-      _client?.send({
-        'type': 'location.update',
-        'tripId': widget.tripId,
-        'lat': p.latitude,
-        'lng': p.longitude,
-        'accuracy': p.accuracy,
+      setState(() {
+        _me = here;
+        _meAccuracy = p.accuracy;
       });
+      if (first) _map.move(here, 15);
+      _sendLocation(here, p.accuracy);
     }, onError: (Object e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Location error: $e')));
       _stopSharing();

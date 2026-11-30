@@ -29,7 +29,13 @@ import java.util.concurrent.TimeUnit
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("dev")
 @Import(TestPaymentConfig::class)
-@TestPropertySource(properties = ["wanderly.uploads.dir=target/test-uploads", "spring.datasource.url=jdbc:h2:mem:realtime-test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL"])
+@TestPropertySource(
+    properties = [
+        "wanderly.uploads.dir=target/test-uploads",
+        "spring.datasource.url=jdbc:h2:mem:realtime-test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
+        "wanderly.realtime.location-grace-seconds=2",
+    ],
+)
 class RealtimeIntegrationTest {
 
     @Value("\${local.server.port}") var port: Int = 0
@@ -151,5 +157,36 @@ class RealtimeIntegrationTest {
         // Ping / pong keep-alive
         ownerWs.sendText("""{"type":"ping"}""", true).join()
         ownerEvents.await("pong")
+    }
+
+    @Test
+    fun `a brief network drop keeps the companion's pin, a long one removes it`() {
+        val owner = register("Owner")
+        val friend = register("Friend")
+        val start = LocalDate.now().plusDays(7)
+        val tripId: String = JsonPath.read(
+            call("POST", "/api/trips", owner, """{"destinationId":"sajek","startDate":"$start","endDate":"${start.plusDays(1)}","travelers":2}"""),
+            "$.id",
+        )
+        val code: String = JsonPath.read(call("POST", "/api/trips/$tripId/share", owner), "$.code")
+        call("POST", "/api/trips/join", friend, """{"code":"$code"}""")
+
+        val (_, ownerEvents) = connect(owner)
+        ownerEvents.await("connected")
+        val (friendWs, friendEvents) = connect(friend)
+        friendEvents.await("connected")
+        friendWs.sendText("""{"type":"location.update","tripId":"$tripId","lat":23.38,"lng":92.29}""", true).join()
+        ownerEvents.await("location.updated")
+
+        // Signal lost (no close handshake), back within the 2 s grace period → pin stays.
+        friendWs.abort()
+        val (friendWs2, friendAgain) = connect(friend)
+        friendAgain.await("connected")
+        val flicker = runCatching { ownerEvents.await("location.stopped", 4) }.getOrNull()
+        assertThat(flicker).describedAs("pin removed during a brief drop").isNull()
+
+        // Gone for longer than the grace period → companions are told they stopped sharing.
+        friendWs2.abort()
+        assertThat(ownerEvents.await("location.stopped", 6)).contains(tripId)
     }
 }
