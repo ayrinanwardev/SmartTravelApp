@@ -24,7 +24,14 @@ import java.util.UUID
 @SpringBootTest
 @ActiveProfiles("dev")
 @Import(TestPaymentConfig::class)
-@TestPropertySource(properties = ["wanderly.uploads.dir=target/test-uploads", "spring.datasource.url=jdbc:h2:mem:api-test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL"])
+@TestPropertySource(
+    properties = [
+        "wanderly.uploads.dir=target/test-uploads",
+        "spring.datasource.url=jdbc:h2:mem:api-test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
+        // Every request here comes from 127.0.0.1; the per-network limit has its own unit tests.
+        "wanderly.auth-limits.requests-per-ip-per-minute=10000",
+    ],
+)
 class ApiIntegrationTest {
 
     @Autowired lateinit var context: WebApplicationContext
@@ -98,6 +105,27 @@ class ApiIntegrationTest {
             .andExpect(jsonPath("$.user.name", `is`("Demo Traveller")))
         send("POST", "/api/auth/login", json = """{"email":"demo@wanderly.app","password":"nope"}""")
             .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `repeated wrong passwords lock the account, not other accounts`() {
+        val email = "locked-${UUID.randomUUID().toString().take(8)}@example.com"
+        send("POST", "/api/auth/register", json = """{"name":"Locked","email":"$email","password":"right-password"}""")
+            .andExpect(status().isCreated)
+        repeat(5) {
+            send("POST", "/api/auth/login", json = """{"email":"$email","password":"guess-$it"}""").andExpect(status().isUnauthorized)
+        }
+        // Locked: even the right password is refused until the window passes.
+        send("POST", "/api/auth/login", json = """{"email":"$email","password":"right-password"}""")
+            .andExpect(status().isTooManyRequests)
+            .andExpect(header().exists("Retry-After"))
+            .andExpect(jsonPath("$.detail", containsString("Too many failed sign-in attempts")))
+        // Unknown emails get the same treatment, so lockouts don't reveal which accounts exist.
+        val ghost = "nobody-${UUID.randomUUID().toString().take(8)}@example.com"
+        repeat(5) { send("POST", "/api/auth/login", json = """{"email":"$ghost","password":"x"}""") }
+        send("POST", "/api/auth/login", json = """{"email":"$ghost","password":"x"}""").andExpect(status().isTooManyRequests)
+
+        send("POST", "/api/auth/login", json = """{"email":"demo@wanderly.app","password":"wanderly123"}""").andExpect(status().isOk)
     }
 
     @Test

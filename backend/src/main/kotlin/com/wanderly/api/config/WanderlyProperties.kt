@@ -1,6 +1,7 @@
 package com.wanderly.api.config
 
 import org.springframework.boot.context.properties.ConfigurationProperties
+import java.time.Duration
 
 /** Typed view of the `wanderly.*` settings in application.yml. */
 @ConfigurationProperties(prefix = "wanderly")
@@ -12,7 +13,15 @@ data class WanderlyProperties(
     val payments: Payments,
     val push: Push,
     val realtime: Realtime = Realtime(),
+    val authLimits: AuthLimits = AuthLimits(),
 ) {
+    /** Brute-force protection for sign-in and sign-up; see `AuthRateLimiter`. */
+    data class AuthLimits(
+        val maxFailedLogins: Int = 5,
+        val failureWindow: Duration = Duration.ofMinutes(15),
+        val requestsPerIpPerMinute: Int = 30,
+    )
+
     /**
      * [locationGraceSeconds]: after a user's last connection drops, how long to keep their
      * live position before telling companions they stopped sharing. Mobile links drop for a few

@@ -219,6 +219,7 @@ backend/src/main/kotlin/com/wanderly/api/
 - **Access checks in every service:** a user can only reach their own data and the trips they are a member of; others get a `404`. Only a trip's owner can share or delete it. WebSocket messages are checked the same way.
 - **Payment safety:** callbacks from the browser are never trusted. The server asks SSLCommerz to validate each `val_id` and checks amount, currency and transaction id before marking a booking paid.
 - **Stateless JWT security**, BCrypt password hashing, Bean Validation on every request body, OpenAPI/Swagger UI.
+- **Brute-force protection:** an email is locked for 15 minutes after 5 wrong passwords (also for unknown emails, so it reveals nothing), and each network gets 30 sign-in/sign-up requests a minute. Responses are `429` with `Retry-After`.
 
 ### Data & infrastructure
 

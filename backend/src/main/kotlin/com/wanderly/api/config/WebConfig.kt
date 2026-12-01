@@ -23,6 +23,7 @@ import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
+import java.time.Clock
 
 @Configuration
 class SecurityConfig {
@@ -91,4 +92,8 @@ class WebConfig(private val files: FileStorageService) : WebMvcConfigurer {
             )
         )
         .addSecurityItem(SecurityRequirement().addList("bearer"))
+
+    /** Injected wherever time matters (rate limits), so tests can control it. */
+    @Bean
+    fun clock(): Clock = Clock.systemUTC()
 }

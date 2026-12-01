@@ -7,6 +7,7 @@ import com.wanderly.api.dto.*
 import com.wanderly.api.service.*
 import com.wanderly.api.service.DestinationService.Filter
 import com.wanderly.api.service.DestinationService.Sort
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -17,12 +18,13 @@ import org.springframework.web.multipart.MultipartFile
 @RequestMapping("/api/auth")
 class AuthController(private val auth: AuthService) {
 
+    // request.remoteAddr is the real client: server.forward-headers-strategy reads the proxy's X-Forwarded-For.
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    fun register(@Valid @RequestBody req: RegisterRequest) = auth.register(req)
+    fun register(@Valid @RequestBody req: RegisterRequest, request: HttpServletRequest) = auth.register(req, request.remoteAddr)
 
     @PostMapping("/login")
-    fun login(@Valid @RequestBody req: LoginRequest) = auth.login(req)
+    fun login(@Valid @RequestBody req: LoginRequest, request: HttpServletRequest) = auth.login(req, request.remoteAddr)
 }
 
 @RestController

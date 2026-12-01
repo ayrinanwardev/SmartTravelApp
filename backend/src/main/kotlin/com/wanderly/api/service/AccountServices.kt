@@ -5,6 +5,7 @@ import com.wanderly.api.domain.User
 import com.wanderly.api.dto.*
 import com.wanderly.api.exception.ApiException
 import com.wanderly.api.repository.*
+import com.wanderly.api.security.AuthRateLimiter
 import com.wanderly.api.security.JwtService
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -17,9 +18,12 @@ class AuthService(
     private val encoder: PasswordEncoder,
     private val jwt: JwtService,
     private val notifications: NotificationService,
+    private val limiter: AuthRateLimiter,
 ) {
+    /** [clientIp] feeds the per-network rate limit (see [AuthRateLimiter]). */
     @Transactional
-    fun register(req: RegisterRequest): AuthResponse {
+    fun register(req: RegisterRequest, clientIp: String): AuthResponse {
+        limiter.checkIp(clientIp)
         val email = req.email.trim().lowercase()
         if (users.existsByEmailIgnoreCase(email)) throw ApiException.conflict("An account with this email already exists")
         val user = users.save(User(req.name.trim(), email, encoder.encode(req.password)!!))
@@ -30,11 +34,23 @@ class AuthService(
         return toResponse(user)
     }
 
+    /**
+     * Wrong passwords count against the email (locked after too many) and every attempt against
+     * the client network. A locked account is rejected before the password is checked, so a
+     * correct guess during the lockout gains nothing.
+     */
     @Transactional(readOnly = true)
-    fun login(req: LoginRequest): AuthResponse {
-        val user = users.findByEmailIgnoreCase(req.email.trim()).orElse(null)
+    fun login(req: LoginRequest, clientIp: String): AuthResponse {
+        limiter.checkIp(clientIp)
+        val email = req.email.trim()
+        limiter.checkAccount(email)
+        val user = users.findByEmailIgnoreCase(email).orElse(null)
             ?.takeIf { encoder.matches(req.password, it.password) }
-            ?: throw BadCredentialsException("bad credentials")
+        if (user == null) {
+            limiter.recordFailedLogin(email)
+            throw BadCredentialsException("bad credentials")
+        }
+        limiter.recordSuccessfulLogin(email)
         return toResponse(user)
     }
 

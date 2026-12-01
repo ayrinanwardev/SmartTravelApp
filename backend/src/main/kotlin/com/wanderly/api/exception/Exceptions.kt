@@ -1,7 +1,9 @@
 package com.wanderly.api.exception
 
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
+import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.BadCredentialsException
@@ -9,14 +11,19 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.multipart.MaxUploadSizeExceededException
+import java.time.Duration
 
-/** Business error that maps straight to an HTTP status. */
-class ApiException(val status: HttpStatus, message: String) : RuntimeException(message) {
+/**
+ * Business error that maps straight to an HTTP status. [retryAfter], when set, is sent as the
+ * `Retry-After` header so clients know how long to back off.
+ */
+class ApiException(val status: HttpStatus, message: String, val retryAfter: Duration? = null) : RuntimeException(message) {
     companion object {
         fun notFound(what: String, id: Any?) = ApiException(HttpStatus.NOT_FOUND, "$what '$id' not found")
         fun badRequest(message: String) = ApiException(HttpStatus.BAD_REQUEST, message)
         fun conflict(message: String) = ApiException(HttpStatus.CONFLICT, message)
         fun forbidden(message: String) = ApiException(HttpStatus.FORBIDDEN, message)
+        fun tooManyRequests(message: String, retryAfter: Duration) = ApiException(HttpStatus.TOO_MANY_REQUESTS, message, retryAfter)
     }
 }
 
@@ -25,7 +32,12 @@ class ApiException(val status: HttpStatus, message: String) : RuntimeException(m
 class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException::class)
-    fun handleApi(e: ApiException): ProblemDetail = ProblemDetail.forStatusAndDetail(e.status, e.message ?: "")
+    fun handleApi(e: ApiException): ResponseEntity<ProblemDetail> {
+        val body = ProblemDetail.forStatusAndDetail(e.status, e.message ?: "")
+        val response = ResponseEntity.status(e.status)
+        e.retryAfter?.let { response.header(HttpHeaders.RETRY_AFTER, it.seconds.coerceAtLeast(1).toString()) }
+        return response.body(body)
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException::class)
     fun handleValidation(e: MethodArgumentNotValidException): ProblemDetail =

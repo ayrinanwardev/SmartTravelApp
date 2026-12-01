@@ -1,5 +1,8 @@
 server:
   port: ${PORT:8080}
+  # Behind Render's proxy: take the client address from X-Forwarded-For (trusted only from
+  # private proxy addresses), so rate limits apply per client, not to the proxy.
+  forward-headers-strategy: native
 
 spring:
   application:
