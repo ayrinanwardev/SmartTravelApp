@@ -5,6 +5,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'websocket_connect.dart';
+
 /// One server event: `{"type": "notification.created", "data": {...}}`.
 class RealtimeEvent {
   const RealtimeEvent(this.type, this.data);
@@ -16,7 +18,8 @@ class RealtimeEvent {
   String toString() => 'RealtimeEvent($type)';
 }
 
-/// WebSocket connection to the backend (`/ws?token=<JWT>`), built for flaky mobile networks.
+/// WebSocket connection to the backend (`/ws`, JWT sent as a header — see [connectRealtime]),
+/// built for flaky mobile networks.
 ///
 /// - **Reconnects** with exponential backoff plus jitter (≈1 s → 30 s), so a dead server isn't
 ///   hammered and clients don't all reconnect at the same moment after a restart.
@@ -86,13 +89,9 @@ class RealtimeClient {
 
   Stream<RealtimeEvent> on(String type) => events.where((e) => e.type == type);
 
-  Uri _uri(String jwt) {
+  Uri get _uri {
     final base = Uri.parse(baseUrl);
-    return base.replace(
-      scheme: base.scheme == 'https' ? 'wss' : 'ws',
-      path: '/ws',
-      queryParameters: {'token': jwt},
-    );
+    return base.replace(scheme: base.scheme == 'https' ? 'wss' : 'ws', path: '/ws');
   }
 
   void start() {
@@ -122,7 +121,7 @@ class RealtimeClient {
     if (jwtExpired(jwt)) return _authExpired();
     _connecting = true;
     try {
-      final channel = WebSocketChannel.connect(_uri(jwt));
+      final channel = connectRealtime(_uri, jwt);
       await channel.ready;
       if (_stopped) {
         await channel.sink.close();

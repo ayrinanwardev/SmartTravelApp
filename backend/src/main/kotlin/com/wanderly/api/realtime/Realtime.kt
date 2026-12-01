@@ -209,7 +209,7 @@ class JwtHandshakeInterceptor(private val jwt: JwtService, private val users: Us
 }
 
 /**
- * WebSocket endpoint `/ws?token=<JWT>`.
+ * WebSocket endpoint `/ws`, authenticated by `Authorization: Bearer <JWT>` (browsers: `?token=<JWT>`).
  *
  * ```
  * client → server

@@ -19,9 +19,13 @@ class FakeServer {
   /// When false the server accepts connections but never sends a frame (a half-open link).
   bool replies = true;
 
+  /// What each handshake looked like: its URL and its Authorization header.
+  final handshakes = <({Uri uri, String? authorization})>[];
+
   static Future<FakeServer> start() async {
     final s = FakeServer._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
     s._server.listen((req) async {
+      s.handshakes.add((uri: req.uri, authorization: req.headers.value(HttpHeaders.authorizationHeader)));
       final ws = await WebSocketTransformer.upgrade(req);
       s.connections++;
       s.sockets.add(ws);
@@ -100,6 +104,15 @@ void main() {
     }
     clients.clear();
     await server.close();
+  });
+
+  test('sends the token in the Authorization header, never in the URL', () async {
+    final c = client()..start();
+    await until(() => c.connected.value);
+    final handshake = server.handshakes.single;
+    expect(handshake.authorization, 'Bearer $token');
+    expect(handshake.uri.path, '/ws');
+    expect(handshake.uri.query, isEmpty, reason: 'URLs end up in proxy and access logs');
   });
 
   test('reconnects after the server drops the connection and reports it', () async {

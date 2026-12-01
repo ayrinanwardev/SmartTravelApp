@@ -104,7 +104,7 @@ flowchart LR
 
 ### Real-time events
 
-The app keeps one authenticated WebSocket (`/ws?token=<JWT>`) open while signed in. Events are published **only after the database transaction commits**, so clients never see a change that later rolls back.
+The app keeps one authenticated WebSocket (`/ws`, with the JWT in the `Authorization` header so it never appears in logged URLs) open while signed in. Events are published **only after the database transaction commits**, so clients never see a change that later rolls back.
 
 | Event | When |
 |---|---|

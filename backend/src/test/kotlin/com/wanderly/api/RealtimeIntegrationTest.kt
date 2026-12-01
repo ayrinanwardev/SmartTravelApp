@@ -102,6 +102,22 @@ class RealtimeIntegrationTest {
     }
 
     @Test
+    fun `the token can be sent as an Authorization header instead of in the URL`() {
+        val token = register("Header")
+        val events = Client()
+        val ws = http.newWebSocketBuilder().header("Authorization", "Bearer $token").connectTimeout(Duration.ofSeconds(5))
+            .buildAsync(URI("ws://localhost:$port/ws"), events).get(5, TimeUnit.SECONDS)
+        sockets += ws
+        events.await("connected")
+
+        val refused = runCatching {
+            http.newWebSocketBuilder().header("Authorization", "Bearer not-a-token")
+                .buildAsync(URI("ws://localhost:$port/ws"), Client()).get(5, TimeUnit.SECONDS)
+        }
+        assertThat(refused.isFailure).describedAs("bad header token accepted").isTrue()
+    }
+
+    @Test
     fun `handshake without a valid token is refused`() {
         val failed = CompletableFuture.supplyAsync { runCatching { connect("bogus") }.isFailure }.get(10, TimeUnit.SECONDS)
         assertThat(failed).isTrue()

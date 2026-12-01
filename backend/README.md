@@ -167,7 +167,7 @@ curl localhost:8080/api/trips -H "Authorization: Bearer <token>"
 
 ## Real-time (WebSocket)
 
-Connect to `ws://<host>/ws?token=<JWT>` (`wss://` on Render). A missing or invalid token is refused at the handshake. Every frame is JSON: `{"type": "...", "data": {...}}`.
+Connect to `ws://<host>/ws` (`wss://` on Render) with the header `Authorization: Bearer <JWT>`. Browsers, which can't set WebSocket headers, may pass `?token=<JWT>` instead; native clients shouldn't, because URLs end up in proxy and access logs. A missing or invalid token is refused at the handshake. Every frame is JSON: `{"type": "...", "data": {...}}`.
 
 **Server → client** (sent only after the database transaction commits):
 

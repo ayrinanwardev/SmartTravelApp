@@ -84,7 +84,7 @@ class WebConfig(private val files: FileStorageService) : WebMvcConfigurer {
         .info(
             Info().title("Wanderly API").version("2.0.0")
                 .description("Kotlin + Spring Boot backend for the Wanderly – Explore Beyond travel app. " +
-                    "Real-time events: WebSocket at /ws?token=<JWT>.")
+                    "Real-time events: WebSocket at /ws with Authorization: Bearer <JWT> (browsers: /ws?token=<JWT>).")
         )
         .components(
             Components().addSecuritySchemes(
