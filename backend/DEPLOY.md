@@ -113,6 +113,8 @@ https://wanderly-api-latest.onrender.com/api/destinations
 
 > Changing `JWT_SECRET` signs everyone out (old tokens become invalid). That's expected the first time.
 
+> **The server refuses to start with unsafe production settings.** In the `supabase` profile it checks that `JWT_SECRET` is not the public development key, that `PUBLIC_BASE_URL` is a public `https` address (not `localhost`), and that live payments use a live store. If a deploy fails, the first error in the logs lists every setting to fix (`Unsafe production configuration …`).
+
 ## 6. Ship a new version
 
 Build, tag, push, then redeploy:

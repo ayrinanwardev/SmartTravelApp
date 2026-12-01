@@ -81,6 +81,7 @@ Set these either as real environment variables or in `backend/.env` (see `.env.e
 | `SSLCOMMERZ_SANDBOX` | `true` | `false` to use the live gateway |
 | `FIREBASE_CREDENTIALS_BASE64` | empty | Base64 of a Firebase service-account JSON. Empty = push off (real-time WebSocket events still work) |
 | `LOCATION_GRACE_SECONDS` | `15` | How long a disconnected user's live position is kept before companions are told they stopped sharing |
+| `ENFORCE_PRODUCTION_CONFIG` | `true` in the `supabase` profile | Refuse to start with dev defaults (dev JWT key, `localhost` callback URL, sandbox store with live mode). Set `false` only for a local run against a production-like database |
 
 ## Architecture
 

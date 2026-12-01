@@ -37,7 +37,7 @@ spring:
 wanderly:
   jwt:
     # Base64-encoded HMAC key (>= 256 bits). ALWAYS override JWT_SECRET outside local development.
-    secret: ${JWT_SECRET:d2FuZGVybHktZGV2LXNlY3JldC1rZXktY2hhbmdlLW1lLWluLXByb2R1Y3Rpb24tcGxlYXNlIQ==}
+    secret: ${JWT_SECRET:d2FuZGVybHktZGV2LXNlY3JldC1rZXktY2hhbmdlLW1lLWluLXByb2R1Y3Rpb24tcGxlYXNlIQ==}  # = ProductionConfigGuard.DEV_JWT_SECRET
     expiration-hours: ${JWT_EXPIRATION_HOURS:72}
   cors:
     allowed-origins: ${CORS_ORIGINS:*}
@@ -91,6 +91,11 @@ spring:
       # Supabase's pooler drops idle client connections; recycle well before it does.
       keepalive-time: 60000
       max-lifetime: 300000
+
+wanderly:
+  config:
+    # Refuse to start with dev defaults (JWT key, localhost callback URL, ...). See ProductionConfigGuard.
+    enforce-production: ${ENFORCE_PRODUCTION_CONFIG:true}
 ---
 # Run without PostgreSQL: mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 spring:
