@@ -6,13 +6,12 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <!-- Android 13+: show payment, companion and budget notifications. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- usesCleartextTraffic allows plain http:// to the local dev API (10.0.2.2:8080).
-         Remove it once the API is served over HTTPS. -->
+    <!-- Release builds talk to the API over HTTPS only (Android's default). Plain http:// to a
+         local dev server is allowed in the debug and profile manifests, never in release. -->
     <application
         android:label="Wanderly"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -294,7 +294,7 @@ flutter run
 |---|---|
 | `flutter run` (debug) | Local backend: `10.0.2.2:8080` on the Android emulator, `localhost` elsewhere |
 | `flutter build apk --release` | Live API on Render |
-| `--dart-define=API_URL=http://<PC-IP>:8080` | Any backend (e.g. a real phone on the same Wi-Fi) |
+| `--dart-define=API_URL=http://<PC-IP>:8080` | Any backend (e.g. a real phone on the same Wi-Fi). Plain `http://` works in **debug and profile** builds only; release builds are HTTPS-only |
 | `--dart-define=USE_API=false` | Offline demo mode (no backend) |
 
 ### 3. Deploy
