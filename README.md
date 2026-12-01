@@ -224,6 +224,7 @@ backend/src/main/kotlin/com/wanderly/api/
 ### Data & infrastructure
 
 - **Supabase PostgreSQL**, with all tables in a **private `wanderly` schema**, so Supabase's auto-generated public Data API can't reach them. Only the backend can read or write.
+- **Schema migrations (Flyway):** every schema change is a versioned SQL file in `backend/src/main/resources/db/migration`. Hibernate only *validates* the schema at startup and never changes it. Tests build their in-memory database from the same migrations.
 - **Docker:** multi-stage build (Maven → JRE 21 Alpine), runs as a non-root user, has a health check, contains no secrets, and was tested under a 512 MB memory cap.
 - **Render** runs the image from Docker Hub. Secrets are set as Render environment variables.
 - **CI (GitHub Actions):** Flutter analyze + tests, backend tests on H2, and a Docker image build on every push.
@@ -342,7 +343,7 @@ The container used 375–412 MB of its 512 MB limit during the run, with no out-
 - Payments run against the **SSLCommerz sandbox** (`testbox`); live payments need a merchant account.
 - Push notifications need your own Firebase project (`google-services.json` + `FIREBASE_CREDENTIALS_BASE64`). Without it, notifications still arrive in real time while the app is open or in the background, but not after the app has been closed.
 - Live connections are kept in one server's memory → use a Redis pub/sub broker to run more than one instance.
-- Next: Flyway migrations, an LLM-backed trip assistant, expense splitting for group trips.
+- Next: an LLM-backed trip assistant, expense splitting for group trips.
 
 ---
 

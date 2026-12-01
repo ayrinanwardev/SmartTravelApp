@@ -27,7 +27,7 @@ import java.util.UUID
 @TestPropertySource(
     properties = [
         "wanderly.uploads.dir=target/test-uploads",
-        "spring.datasource.url=jdbc:h2:mem:api-test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
+        "spring.datasource.url=jdbc:h2:mem:api-test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
         // Every request here comes from 127.0.0.1; the per-network limit has its own unit tests.
         "wanderly.auth-limits.requests-per-ip-per-minute=10000",
     ],

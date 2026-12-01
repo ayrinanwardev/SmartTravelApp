@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
 @TestPropertySource(
     properties = [
         "wanderly.uploads.dir=target/test-uploads",
-        "spring.datasource.url=jdbc:h2:mem:realtime-test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
+        "spring.datasource.url=jdbc:h2:mem:realtime-test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
         "wanderly.realtime.location-grace-seconds=2",
     ],
 )

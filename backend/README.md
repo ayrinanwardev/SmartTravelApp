@@ -83,6 +83,14 @@ Set these either as real environment variables or in `backend/.env` (see `.env.e
 | `LOCATION_GRACE_SECONDS` | `15` | How long a disconnected user's live position is kept before companions are told they stopped sharing |
 | `ENFORCE_PRODUCTION_CONFIG` | `true` in the `supabase` profile | Refuse to start with dev defaults (dev JWT key, `localhost` callback URL, sandbox store with live mode). Set `false` only for a local run against a production-like database |
 
+## Database migrations
+
+The schema is managed by **Flyway** (`src/main/resources/db/migration`). Hibernate runs with `ddl-auto: validate`, so it never changes tables; it refuses to start if the entities and the schema disagree.
+
+- **Change the schema:** add `V{next}__what_changes.sql` (e.g. `V3__add_trip_cover_color.sql`), update the entity, and run the tests. They build the H2 database from the same migrations, so a broken migration fails the build.
+- **Never edit a migration that has run anywhere.** Flyway stores each file's checksum and refuses to start if one changes. Write a new migration instead.
+- **Existing databases:** one created before migrations (tables, but no `flyway_schema_history`) is baselined at V1 on first start, and only later versions run on it.
+
 ## Architecture
 
 ```
@@ -200,7 +208,6 @@ Sandbox test card: any of SSLCommerz's published test cards, or the bKash/Nagad 
 3. The app registers its FCM token at `/api/devices`; every notification is then also pushed. Invalid tokens are removed automatically.
 
 ## Before production
-- Use Flyway migrations instead of `ddl-auto: update`.
 - Set a strong `JWT_SECRET` and restrict `CORS_ORIGINS`.
 - Move uploads to S3, Cloudinary or Firebase Storage.
 - Replace the demo exchange rates and weather with live APIs.
