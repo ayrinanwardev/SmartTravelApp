@@ -82,7 +82,7 @@ class WebConfig(private val files: FileStorageService) : WebMvcConfigurer {
     @Bean
     fun wanderlyOpenApi(): OpenAPI = OpenAPI()
         .info(
-            Info().title("Wanderly API").version("2.0.0")
+            Info().title("Wanderly API").version("2.1.0")
                 .description("Kotlin + Spring Boot backend for the Wanderly – Explore Beyond travel app. " +
                     "Real-time events: WebSocket at /ws with Authorization: Bearer <JWT> (browsers: /ws?token=<JWT>).")
         )
