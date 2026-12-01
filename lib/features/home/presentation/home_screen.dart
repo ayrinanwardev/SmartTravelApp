@@ -200,7 +200,7 @@ class _QuickActions extends StatelessWidget {
     final items = [
       (Icons.flight_takeoff_rounded, 'Flights', AppColors.ocean, '/flights'),
       (Icons.hotel_rounded, 'Hotels', const Color(0xFF8B5CF6), '/hotels'),
-      (Icons.auto_awesome_rounded, 'AI Planner', AppColors.coral, '/assistant'),
+      (Icons.auto_awesome_rounded, 'Assistant', AppColors.coral, '/assistant'),
       (Icons.account_balance_wallet_rounded, 'Budget', AppColors.success, '/budget'),
       (Icons.currency_exchange_rounded, 'Currency', AppColors.warning, '/currency'),
       (Icons.map_rounded, 'Map', AppColors.ocean, '/map'),

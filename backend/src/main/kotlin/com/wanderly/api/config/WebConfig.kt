@@ -38,7 +38,7 @@ class SecurityConfig {
             // Public: auth, catalogue browsing, tools, docs, uploaded images
             it.requestMatchers("/api/auth/**").permitAll()
             it.requestMatchers(HttpMethod.GET, "/api/destinations/**", "/api/hotels/**").permitAll()
-            it.requestMatchers("/api/currency/**", "/api/ai/**", "/api/packing/**").permitAll()
+            it.requestMatchers("/api/currency/**", "/api/assistant/**", "/api/ai/**", "/api/packing/**").permitAll()
             it.requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
             // WebSocket: authenticated by JwtHandshakeInterceptor (token in header or ?token=)
             it.requestMatchers("/ws", "/ws/**").permitAll()

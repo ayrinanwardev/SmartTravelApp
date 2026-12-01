@@ -9,14 +9,14 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
 import '../../../data/models/trip.dart';
 import '../../trips/providers/trips_provider.dart';
-import '../providers/ai_travel_service.dart';
+import '../providers/trip_assistant.dart';
 
 class _Msg {
   const _Msg.user(this.text) : fromUser = true, plan = null;
-  const _Msg.ai(this.text, [this.plan]) : fromUser = false;
+  const _Msg.assistant(this.text, [this.plan]) : fromUser = false;
   final String text;
   final bool fromUser;
-  final AiTripPlan? plan;
+  final SuggestedTrip? plan;
 }
 
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -30,7 +30,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final List<_Msg> _messages = [
-    const _Msg.ai("Hi! I'm your Wanderly travel assistant ✨\nTell me where, how long and your budget, and I'll draft an itinerary with cost estimates."),
+    const _Msg.assistant("Hi! I'm your Wanderly travel assistant ✨\nTell me where, how long and your budget, and I'll draft an itinerary with cost estimates."),
   ];
   bool _thinking = false;
 
@@ -57,16 +57,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _thinking = true;
     });
     _scrollToEnd();
-    AiReply reply;
+    AssistantReply reply;
     try {
       await ref.read(destinationsProvider.future);
-      reply = await ref.read(aiTravelServiceProvider).ask(text);
+      reply = await ref.read(tripAssistantProvider).ask(text);
     } catch (e) {
-      reply = AiReply(text: '⚠️ ${ApiException.from(e).message}');
+      reply = AssistantReply(text: '⚠️ ${ApiException.from(e).message}');
     }
     if (!mounted) return;
     setState(() {
-      _messages.add(_Msg.ai(reply.text, reply.plan));
+      _messages.add(_Msg.assistant(reply.text, reply.plan));
       _thinking = false;
     });
     _scrollToEnd();
@@ -80,12 +80,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     });
   }
 
-  Future<void> _saveAsTrip(AiTripPlan plan) async {
+  Future<void> _saveAsTrip(SuggestedTrip plan) async {
     final start = DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 14));
     final trip = Trip(
       id: uuid.v4(),
       destinationId: plan.destination.id,
-      title: '${plan.destination.name} · AI plan',
+      title: '${plan.destination.name} · suggested plan',
       imageUrl: plan.destination.imageUrl,
       startDate: start,
       endDate: start.add(Duration(days: plan.days - 1)),
@@ -109,7 +109,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               child: Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 18),
             ),
             SizedBox(width: 10),
-            Text('AI Travel Assistant'),
+            Text('Trip Assistant'),
           ],
         ),
       ),
@@ -241,7 +241,7 @@ class _Typing extends StatelessWidget {
 
 class _PlanCard extends StatelessWidget {
   const _PlanCard({required this.plan, required this.onSave});
-  final AiTripPlan plan;
+  final SuggestedTrip plan;
   final VoidCallback onSave;
 
   @override

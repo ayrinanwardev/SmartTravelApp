@@ -119,7 +119,7 @@ class WanderlyApi {
 
   Future<Trip> trip(String id) async => Trip.fromJson(await _getMap('/api/trips/$id'));
 
-  /// Creates a trip; [days] (optional) carries a pre-built itinerary, e.g. from the AI planner.
+  /// Creates a trip; [days] (optional) carries a pre-built itinerary, e.g. from the trip assistant.
   Future<Trip> createTrip({
     required String destinationId,
     required String title,
@@ -271,7 +271,7 @@ class WanderlyApi {
 
   Future<void> unregisterDevice(String token) => _send('POST', '/api/devices/unregister', {'token': token});
 
-  // -------------------------------------------------------------------- AI
+  // -------------------------------------------------------------- Assistant
 
-  Future<Map<String, dynamic>> aiPlan(String prompt) => _send('POST', '/api/ai/plan', {'prompt': prompt});
+  Future<Map<String, dynamic>> assistantPlan(String prompt) => _send('POST', '/api/assistant/plan', {'prompt': prompt});
 }

@@ -65,7 +65,7 @@ Recorded on a real phone (Xiaomi Poco F3, Android 13) with the release build. Th
 | 🧰 **Tools** | Smart packing list (based on climate, trip length and domestic vs. abroad), BDT currency converter, flight search. |
 | 👤 **Profile** | Trip, saved, memory and booking counts, notification preference, sign out. |
 
-> **About the "AI" assistant:** it's a rule-based planner on the server. It parses the destination, number of days, travellers and budget (it understands "20k" and "2 lakh") and builds the plan from destination data. It sits behind an interface, so an LLM can replace it later without changing the API or the app. Weather, exchange rates and flight fares are simulated demo data.
+> **About the trip assistant:** it is deliberately **rule-based, not AI**. The server parses the destination, number of days, travellers and budget (it understands "20k" and "2 lakh") and builds the plan from destination data. It sits behind an interface, so an LLM can replace it later without changing the API or the app. Weather, exchange rates and flight fares are simulated demo data.
 
 ---
 

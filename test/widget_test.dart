@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:smart_travel_app/core/providers.dart';
 import 'package:smart_travel_app/data/mock/mock_data.dart';
-import 'package:smart_travel_app/features/assistant/providers/ai_travel_service.dart';
+import 'package:smart_travel_app/features/assistant/providers/trip_assistant.dart';
 import 'package:smart_travel_app/features/budget/providers/budget_provider.dart';
 import 'package:smart_travel_app/features/saved/providers/wishlist_provider.dart';
 import 'package:smart_travel_app/features/trips/providers/trips_provider.dart';
@@ -22,8 +22,8 @@ Future<ProviderContainer> _container() async {
 }
 
 void main() {
-  group('LocalAiTravelService', () {
-    final ai = LocalAiTravelService(MockData.destinations);
+  group('LocalTripAssistant', () {
+    final ai = LocalTripAssistant(MockData.destinations);
 
     test("parses destination, days and budget from the Cox's Bazar prompt", () async {
       final reply = await ai.ask("Plan a 4-day trip to Cox's Bazar under ৳20,000");

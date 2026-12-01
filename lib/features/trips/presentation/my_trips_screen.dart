@@ -58,8 +58,8 @@ class MyTripsScreen extends ConsumerWidget {
               empty: EmptyState(
                 icon: Icons.luggage_rounded,
                 title: 'No upcoming trips',
-                message: 'Plan your next adventure or let the AI assistant draft one for you.',
-                action: 'Ask AI to plan',
+                message: 'Plan your next adventure, or let the trip assistant draft one for you.',
+                action: 'Ask the assistant',
                 onAction: () => context.push('/assistant'),
               ),
             ),

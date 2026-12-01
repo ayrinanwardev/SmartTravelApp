@@ -213,7 +213,7 @@ class ApiIntegrationTest {
 
     @Test
     fun `planner result can be saved as a trip`() {
-        val plan = send("POST", "/api/ai/plan", json = """{"prompt":"Plan a 4-day trip to Cox's Bazar under ৳20,000"}""")
+        val plan = send("POST", "/api/assistant/plan", json = """{"prompt":"Plan a 4-day trip to Cox's Bazar under ৳20,000"}""")
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.plan.destination.id", `is`("coxs-bazar")))
             .andExpect(jsonPath("$.plan.days", `is`(4)))
@@ -224,9 +224,16 @@ class ApiIntegrationTest {
         val itinerary: Any = plan.at("$.plan.itinerary")
         val days = tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(itinerary)
         val start = LocalDate.now().plusDays(30)
-        send("POST", "/api/trips", register("ai"), """{"destinationId":"coxs-bazar","title":"AI plan","startDate":"$start","endDate":"${start.plusDays(3)}","travelers":1,"days":$days}""")
+        send("POST", "/api/trips", register("planner"), """{"destinationId":"coxs-bazar","title":"Suggested plan","startDate":"$start","endDate":"${start.plusDays(3)}","travelers":1,"days":$days}""")
             .andExpect(status().isCreated)
             .andExpect(jsonPath("$.activityCount", greaterThan(8)))
+    }
+
+    @Test
+    fun `old planner path still works for older app builds`() {
+        send("POST", "/api/ai/plan", json = """{"prompt":"Weekend in Sajek for 4 friends"}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.plan.destination.id", `is`("sajek")))
     }
 
     @Test

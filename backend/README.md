@@ -149,7 +149,7 @@ exception/   ApiException + GlobalExceptionHandler (RFC 9457 problem+json)
 | 🔒 GET | `/api/notifications` | Trip, booking, budget and welcome notifications |
 | 🔒 PATCH | `/api/notifications/{id}/read`, `/api/notifications/read-all` | Mark read |
 | 🔒 POST | `/api/devices`, `/api/devices/unregister` | `{token, platform}` register / remove an FCM token |
-| 🔓 POST | `/api/ai/plan` | `{prompt}` → reply + plan (itinerary, cost breakdown, tips) |
+| 🔓 POST | `/api/assistant/plan` | `{prompt}` → reply + plan (itinerary, cost breakdown, tips). `/api/ai/plan` is a deprecated alias kept for older app builds |
 | 🔓 GET | `/api/currency/rates`, `/api/currency/convert?from=&to=&amount=` | Currency tools (demo rates) |
 | 🔓 GET | `/api/packing?destinationId=&days=` | Smart packing list |
 
@@ -203,5 +203,5 @@ Sandbox test card: any of SSLCommerz's published test cards, or the bKash/Nagad 
 - Set a strong `JWT_SECRET` and restrict `CORS_ORIGINS`.
 - Move uploads to S3, Cloudinary or Firebase Storage.
 - Replace the demo exchange rates and weather with live APIs.
-- Connect `AiPlannerService` to an LLM, keeping the same response shape.
+- Connect `TripAssistantService` to an LLM, keeping the same response shape.
 - Use Redis pub/sub (or a STOMP broker relay) for WebSocket events when running more than one instance.

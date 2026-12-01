@@ -96,7 +96,7 @@ class ToolsService(private val destinations: DestinationService) {
  * LLM-backed implementation can replace this class without changing the API.
  */
 @Service
-class AiPlannerService(private val destinations: DestinationRepository) {
+class TripAssistantService(private val destinations: DestinationRepository) {
 
     data class PlanRequest(val prompt: String? = null)
 

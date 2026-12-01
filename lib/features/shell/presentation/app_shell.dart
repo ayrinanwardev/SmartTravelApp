@@ -30,12 +30,12 @@ class AppShell extends StatelessWidget {
       ),
       floatingActionButton: navigationShell.currentIndex == 0
           ? FloatingActionButton.extended(
-              heroTag: 'ai-fab',
+              heroTag: 'assistant-fab',
               backgroundColor: AppColors.coral,
               foregroundColor: Colors.white,
               onPressed: () => context.push('/assistant'),
               icon: const Icon(Icons.auto_awesome_rounded),
-              label: const Text('Ask AI', style: TextStyle(fontWeight: FontWeight.w700)),
+              label: const Text('Plan for me', style: TextStyle(fontWeight: FontWeight.w700)),
             )
           : null,
     );

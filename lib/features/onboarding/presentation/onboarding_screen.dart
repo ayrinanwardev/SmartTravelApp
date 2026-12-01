@@ -29,7 +29,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   late final _slides = [
     _Slide(Img.onboarding1, 'DISCOVER', 'Find places that\nmove you', 'From the beaches of Cox\'s Bazar to the temples of Kyoto — curated destinations, real reviews and honest costs.'),
     _Slide(Img.onboarding2, 'PLAN', 'Plan every day,\nyour way', 'Build day-by-day itineraries, reorder activities, book stays and keep your budget on track.'),
-    _Slide(Img.onboarding3, 'REMEMBER', 'Let AI do the\nheavy lifting', 'Ask our travel assistant for a 4-day plan under ৳20,000 and get an itinerary in seconds.'),
+    _Slide(Img.onboarding3, 'ASK', 'Plan a trip in\none sentence', 'Tell the trip assistant "4 days in Cox\'s Bazar under ৳20,000" and get a costed itinerary in seconds.'),
   ];
 
   Future<void> _finish() async {

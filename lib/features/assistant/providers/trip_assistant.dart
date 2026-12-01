@@ -8,8 +8,8 @@ import '../../../data/models/destination.dart';
 import '../../../data/models/trip.dart';
 
 /// A generated plan returned by the assistant.
-class AiTripPlan {
-  const AiTripPlan({
+class SuggestedTrip {
+  const SuggestedTrip({
     required this.destination,
     required this.days,
     required this.travelers,
@@ -32,34 +32,34 @@ class AiTripPlan {
   bool get fitsBudget => requestedBudget == null || estimate <= requestedBudget!;
 }
 
-class AiReply {
-  const AiReply({required this.text, this.plan});
+class AssistantReply {
+  const AssistantReply({required this.text, this.plan});
   final String text;
-  final AiTripPlan? plan;
+  final SuggestedTrip? plan;
 }
 
-/// Interface so a real LLM endpoint (e.g. a Spring Boot `/api/ai/plan` route
-/// that calls Claude) can replace the on-device planner without UI changes.
-abstract interface class AiTravelService {
-  Future<AiReply> ask(String prompt);
+/// The trip assistant behind the chat screen. Today it is rule-based (see [LocalTripAssistant]
+/// and the backend planner); an LLM-backed implementation can replace it without UI changes.
+abstract interface class TripAssistant {
+  Future<AssistantReply> ask(String prompt);
 }
 
 /// Deterministic on-device planner: parses destination, length, travellers and
 /// budget out of free text and builds an itinerary from destination data.
-class LocalAiTravelService implements AiTravelService {
-  LocalAiTravelService(this._destinations);
+class LocalTripAssistant implements TripAssistant {
+  LocalTripAssistant(this._destinations);
 
   final List<Destination> _destinations;
 
   @override
-  Future<AiReply> ask(String prompt) async {
+  Future<AssistantReply> ask(String prompt) async {
     await Future<void>.delayed(const Duration(milliseconds: 900));
     final p = prompt.toLowerCase();
 
     final dest = _matchDestination(p);
     if (dest == null) {
       final suggestions = _suggest(p);
-      return AiReply(
+      return AssistantReply(
         text: "I couldn't spot a destination in that. Try something like "
             "\"Plan a 4-day trip to Cox's Bazar under ৳20,000\".\n\n"
             'Some ideas for you: ${suggestions.map((d) => d.name).join(', ')}.',
@@ -83,7 +83,7 @@ class LocalAiTravelService implements AiTravelService {
     } else {
       b.write('.');
     }
-    return AiReply(text: b.toString(), plan: plan);
+    return AssistantReply(text: b.toString(), plan: plan);
   }
 
   Destination? _matchDestination(String p) {
@@ -144,7 +144,7 @@ class LocalAiTravelService implements AiTravelService {
     return value < 500 ? null : value.round();
   }
 
-  AiTripPlan _buildPlan(Destination d, int days, int travelers, int? budget) {
+  SuggestedTrip _buildPlan(Destination d, int days, int travelers, int? budget) {
     final cost = d.cost;
     final nights = max(days - 1, 1);
     final rooms = (travelers / 2).ceil();
@@ -170,7 +170,7 @@ class LocalAiTravelService implements AiTravelService {
     final itinerary = <ItineraryDay>[];
     for (var i = 0; i < days; i++) {
       final acts = <Activity>[];
-      String id(int n) => 'ai-$i-$n-${DateTime.now().microsecondsSinceEpoch}';
+      String id(int n) => 'plan-$i-$n-${DateTime.now().microsecondsSinceEpoch}';
       if (i == 0) {
         acts.add(Activity(id: id(0), title: 'Arrive in ${d.name} & check in', time: '11:00', type: ActivityType.stay));
       } else {
@@ -208,7 +208,7 @@ class LocalAiTravelService implements AiTravelService {
       if (travelers > 2) 'Split a private car between $travelers people — often cheaper than individual tickets.',
     ];
 
-    return AiTripPlan(
+    return SuggestedTrip(
       destination: d,
       days: days,
       travelers: travelers,
@@ -231,23 +231,23 @@ class LocalAiTravelService implements AiTravelService {
   }
 }
 
-/// Calls the backend planner (`POST /api/ai/plan`). Swapping the server's
+/// Calls the backend planner (`POST /api/assistant/plan`). Swapping the server's
 /// planner for an LLM later needs no change here.
-class ApiAiTravelService implements AiTravelService {
-  ApiAiTravelService(this._api, this._destinations);
+class ApiTripAssistant implements TripAssistant {
+  ApiTripAssistant(this._api, this._destinations);
 
   final WanderlyApi _api;
   final List<Destination> _destinations;
 
   @override
-  Future<AiReply> ask(String prompt) async {
-    final json = await _api.aiPlan(prompt);
+  Future<AssistantReply> ask(String prompt) async {
+    final json = await _api.assistantPlan(prompt);
     final p = json['plan'] as Map<String, dynamic>?;
-    if (p == null) return AiReply(text: json['reply'] as String);
+    if (p == null) return AssistantReply(text: json['reply'] as String);
 
     final destId = (p['destination'] as Map<String, dynamic>)['id'] as String;
     final destination = _destinations.where((d) => d.id == destId).firstOrNull;
-    if (destination == null) return AiReply(text: json['reply'] as String);
+    if (destination == null) return AssistantReply(text: json['reply'] as String);
 
     var n = 0;
     final itinerary = [
@@ -256,13 +256,13 @@ class ApiAiTravelService implements AiTravelService {
           dayNumber: d['dayNumber'] as int,
           activities: [
             for (final a in (d['activities'] as List).cast<Map<String, dynamic>>())
-              Activity.fromJson({...a, 'id': 'ai-${n++}'}),
+              Activity.fromJson({...a, 'id': 'plan-${n++}'}),
           ],
         ),
     ];
-    return AiReply(
+    return AssistantReply(
       text: json['reply'] as String,
-      plan: AiTripPlan(
+      plan: SuggestedTrip(
         destination: destination,
         days: p['days'] as int,
         travelers: p['travelers'] as int,
@@ -276,8 +276,8 @@ class ApiAiTravelService implements AiTravelService {
   }
 }
 
-final aiTravelServiceProvider = Provider<AiTravelService>((ref) {
+final tripAssistantProvider = Provider<TripAssistant>((ref) {
   final destinations = ref.watch(destinationsProvider).value ?? const <Destination>[];
   final api = ref.watch(apiProvider);
-  return api == null ? LocalAiTravelService(destinations) : ApiAiTravelService(api, destinations);
+  return api == null ? LocalTripAssistant(destinations) : ApiTripAssistant(api, destinations);
 });

@@ -206,7 +206,7 @@ class _TripPlannerScreenState extends ConsumerState<TripPlannerScreen> {
           OutlinedButton.icon(
             onPressed: () => context.push('/assistant'),
             icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.coral),
-            label: const Text('Let AI draft the itinerary'),
+            label: const Text('Draft the itinerary for me'),
           ),
         ],
       ),

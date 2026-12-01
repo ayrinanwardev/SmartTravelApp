@@ -261,15 +261,20 @@ class UserDataController(
 /** Public helpers: trip planner, currency converter, packing list. */
 @RestController
 @RequestMapping("/api")
-class ToolsController(private val ai: AiPlannerService, private val tools: ToolsService) {
+class ToolsController(private val assistant: TripAssistantService, private val tools: ToolsService) {
 
-    /** Body: `{"prompt": "Plan a 4-day trip to Cox's Bazar under ৳20,000"}` */
-    @PostMapping("/ai/plan")
-    fun plan(@RequestBody req: AiPlannerService.PlanRequest): AiPlannerService.PlanResponse {
+    /**
+     * Body: `{"prompt": "Plan a 4-day trip to Cox's Bazar under ৳20,000"}`.
+     *
+     * `/api/ai/plan` is the original path, kept as an alias so app builds that still call it
+     * keep working. Remove it once no released app uses it.
+     */
+    @PostMapping("/assistant/plan", "/ai/plan")
+    fun plan(@RequestBody req: TripAssistantService.PlanRequest): TripAssistantService.PlanResponse {
         val prompt = req.prompt
         require(!prompt.isNullOrBlank()) { "prompt is required" }
         require(prompt.length <= 1000) { "prompt must be at most 1000 characters" }
-        return ai.plan(prompt)
+        return assistant.plan(prompt)
     }
 
     /** 1 unit of each currency in BDT. */

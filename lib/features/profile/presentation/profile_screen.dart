@@ -193,7 +193,7 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 _Item(
                   icon: Icons.auto_awesome_rounded,
-                  label: 'AI travel assistant',
+                  label: 'Trip assistant',
                   onTap: () => context.push('/assistant'),
                 ),
                 _Item(
